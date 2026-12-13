@@ -1,7 +1,7 @@
 # Sonuç Raporu – K-Fold ve Train/Test Karşılaştırması
 
 > Bu dosya `kfold_karsilastirma.py` tarafından otomatik üretilmiştir.
-> Çalıştırma zamanı: 2026-12-13 21:59 · seed sayısı: 30 · k: 5 · test oranı: 0.2
+> Çalıştırma zamanı: 2026-12-13 22:08 · seed sayısı: 30 · k: 5 · test oranı: 0.2
 
 ## 1. Ana karşılaştırma (30 farklı random_state)
 
@@ -31,10 +31,10 @@
 
 | k | egitim_orani | accuracy_ort | seedler_arasi_std | kat_ici_std_ort | calisma_suresi_sn |
 |---|---|---|---|---|---|
-| 2 | 0.5000 | 0.9754 | 0.0045 | 0.0041 | 0.0260 |
-| 3 | 0.6670 | 0.9765 | 0.0041 | 0.0076 | 0.0398 |
-| 5 | 0.8000 | 0.9785 | 0.0030 | 0.0114 | 0.0651 |
-| 10 | 0.9000 | 0.9788 | 0.0027 | 0.0170 | 0.1347 |
+| 2 | 0.5000 | 0.9754 | 0.0045 | 0.0041 | 0.0262 |
+| 3 | 0.6670 | 0.9765 | 0.0041 | 0.0076 | 0.0400 |
+| 5 | 0.8000 | 0.9785 | 0.0030 | 0.0114 | 0.0661 |
+| 10 | 0.9000 | 0.9788 | 0.0027 | 0.0170 | 0.1377 |
 
 ![k etkisi](03_k_etkisi.png)
 
@@ -48,7 +48,7 @@ k=10 iken 0.0027. k büyüdükçe **nihai sonuç** daha kararlı
 oluyor, ama **tek tek katlar** daha çok dalgalanıyor (kat içi std 0.0041 →
 0.0170), çünkü her katın test kümesi küçülüyor. Bedeli de süre:
 k=10, k=2'ye göre yaklaşık
-5.2 kat yavaş. 5 ve 10 yaygın bir denge noktasıdır.
+5.3 kat yavaş. 5 ve 10 yaygın bir denge noktasıdır.
 
 ## 4. Bonus – Veri sızıntısı
 

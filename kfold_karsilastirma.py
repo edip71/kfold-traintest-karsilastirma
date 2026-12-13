@@ -323,15 +323,14 @@ def grafik_sizinti(sizinti_tablosu, yol):
         for xi, deger in zip(x, alt["accuracy_ort"]):
             ax.text(xi, deger + 0.01, f"{deger:.3f}", ha="center", fontsize=9, color=RENK_METIN)
 
-    ax.axhline(0.5, color=RENK_IKINCIL, linestyle="--", linewidth=1)
-    ax.text(0.5, 0.515, "şans seviyesi (0.50)", ha="center", fontsize=8.5, color=RENK_IKINCIL)
+    ax.axhline(0.5, color=RENK_IKINCIL, linestyle="--", linewidth=1, label="şans seviyesi (0.50)")
     ax.set_xticks(range(len(senaryolar)), senaryolar)
     ax.set_xlim(-0.55, len(senaryolar) - 0.45)
     ax.set_ylim(0, 1.25)
     ax.set_yticks(np.arange(0, 1.01, 0.2))
     ax.set_ylabel("CV accuracy (ortalama)", color=RENK_METIN)
     ax.set_title("Veri sızıntısı sonucu nasıl şişiriyor?", color=RENK_METIN, fontsize=11)
-    ax.legend(frameon=False, loc="upper center", ncols=2)
+    ax.legend(frameon=False, loc="upper center", ncols=3, fontsize=8.5)
     _eksen_sadelestir(ax)
     fig.tight_layout()
     fig.savefig(yol, dpi=150)
