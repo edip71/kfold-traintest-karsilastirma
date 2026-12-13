@@ -1,0 +1,5 @@
+senaryo,yontem,accuracy_ort,accuracy_std
+A) Scaler (gerçek veri),Yanlış: önce tüm veriye fit,0.9788526626300266,0.0033111418602657593
+A) Scaler (gerçek veri),Doğru: Pipeline içinde,0.9785007504010764,0.0029803700805995335
+B) Özellik seçimi (rastgele veri),Yanlış: önce tüm veriye fit,0.7929999999999999,0.01534657099743489
+B) Özellik seçimi (rastgele veri),Doğru: Pipeline içinde,0.543,0.026215289037322193
