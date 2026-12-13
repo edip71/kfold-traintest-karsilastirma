@@ -1,0 +1,19 @@
+# Sanal ortam
+.venv/
+venv/
+
+# Python önbelleği
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+
+# Gizli bilgiler (bu projede API anahtarı yok ama kural gereği)
+.env
+*.key
+
+# İşletim sistemi / editör
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
