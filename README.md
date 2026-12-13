@@ -86,7 +86,10 @@ python kfold_karsilastirma.py --k 10              # 10-katlı CV
 python kfold_karsilastirma.py --test-orani 0.3    # tek bölmede %30 test
 python kfold_karsilastirma.py --seed-sayisi 50    # 50 farklı seed
 python docs/akis_semasi_ciz.py                    # akış şemasını yeniden çiz
+python rapor/rapor_olustur.py                     # PDF raporu outputs/ verisinden yeniden üret
 ```
+
+PDF rapor: [rapor/Proje_Raporu_Edip_Pehlivanli.pdf](rapor/Proje_Raporu_Edip_Pehlivanli.pdf)
 
 Çalışma süresi normal bir dizüstü bilgisayarda yaklaşık 30 saniyedir.
 
@@ -173,6 +176,9 @@ kfold-traintest-karsilastirma/
 ├── requirements.txt
 ├── README.md
 ├── NOTLAR.md                   # ne denedim, ne yanlış gitti, nasıl düzelttim
+├── rapor/
+│   ├── Proje_Raporu_Edip_Pehlivanli.pdf  # PDF rapor (LMS'ye de yüklenecek)
+│   └── rapor_olustur.py        # raporu outputs/ verisinden üreten betik
 ├── docs/
 │   ├── akis_semasi.png         # akış şeması
 │   ├── akis_semasi.md          # akış şeması (Mermaid)

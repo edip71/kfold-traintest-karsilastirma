@@ -26,11 +26,16 @@
 - **Çıktıların koddan gelmesi:** Rapordaki yorumları elle yazmak yerine `rapor_yaz()`
   fonksiyonuna sayıları koddan çektirdim. Kod tekrar çalışınca `outputs/sonuc_raporu.md`
   güncel sayılarla yeniden oluşuyor.
+- **PDF rapor:** Raporu elle yazıp sayıları kopyalamak yerine `rapor/rapor_olustur.py` ile
+  ürettim. Sayılar doğrudan `outputs/` klasöründeki CSV'lerden okunuyor, bu yüzden rapor ile
+  kodun çıktısı her zaman aynı. İlk denemede kod kutusundaki Türkçe karakterler kare çıktı
+  (Courier yazı tipinde ş, ı, ğ yok). DejaVu Sans Mono kullanarak düzelttim. Tablo 1'de
+  sayılar hücreye sığmayıp bölündüğü için tabloyu "satırlar metrik, sütunlar yöntem"
+  şeklinde çevirdim.
 
 ## Sonraki günler için yapılacaklar
 
 - [ ] GitHub deposunu aç ve push et
 - [ ] Sunum için canlı değişiklik provası (`--k 10`, `--test-orani 0.3`, `max_iter` değişikliği)
-- [ ] PDF raporu hazırla
 - [ ] Yedek ekran görüntüsü / 15 sn ekran kaydı
 - [ ] LMS'ye yükleme: .py + outputs + PDF (son: 27.12.2026 23:59)
