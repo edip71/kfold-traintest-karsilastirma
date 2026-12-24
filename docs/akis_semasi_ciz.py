@@ -1,5 +1,8 @@
 """Projenin akış şemasını çizip docs/akis_semasi.png olarak kaydeder.
 
+Semboller: oval = başla/bitir, paralelkenar = girdi/çıktı,
+dikdörtgen = işlem, eşkenar dörtgen = karar.
+
 Çalıştırma: python docs/akis_semasi_ciz.py
 """
 from pathlib import Path
@@ -8,69 +11,74 @@ import matplotlib
 
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
-from matplotlib.patches import FancyBboxPatch
+from matplotlib.patches import FancyBboxPatch, Polygon
 
-KUTU_RENGI = {"basla": "#e8e8e8", "islem": "#dbe9fa", "karar": "#fde3d4", "cikti": "#d5f3ea"}
-
-
-def kutu_ciz(ax, x, y, metin, tur="islem", genislik=3.4, yukseklik=0.62):
-    """(x, y) merkezli, yuvarlak köşeli bir kutu ve içine metin çizer."""
-    ax.add_patch(FancyBboxPatch((x - genislik / 2, y - yukseklik / 2), genislik, yukseklik,
-                                boxstyle="round,pad=0.02,rounding_size=0.12",
-                                facecolor=KUTU_RENGI[tur], edgecolor="#555555", linewidth=1.2))
-    ax.text(x, y, metin, ha="center", va="center", fontsize=9, color="#191919")
+CIZGI = "#555555"
+X = 5  # ana akışın yatay konumu
 
 
-def ok_ciz(ax, x1, y1, x2, y2):
-    """(x1, y1) noktasından (x2, y2) noktasına ok çizer."""
-    ax.annotate("", xy=(x2, y2), xytext=(x1, y1),
-                arrowprops={"arrowstyle": "-|>", "color": "#555555", "linewidth": 1.2})
+def kutu(ax, y, metin, tur="islem", genislik=5.8, yukseklik=0.8):
+    """(X, y) merkezli bir akış şeması sembolü ve içine metin çizer."""
+    g, h = genislik / 2, yukseklik / 2
+    if tur == "oval":
+        sekil = FancyBboxPatch((X - g, y - h), 2 * g, 2 * h,
+                               boxstyle=f"round,pad=0,rounding_size={h}", facecolor="#e8e8e8")
+    elif tur == "girdi_cikti":
+        sekil = Polygon([(X - g + 0.3, y + h), (X + g + 0.3, y + h),
+                         (X + g - 0.3, y - h), (X - g - 0.3, y - h)], facecolor="#d5f3ea")
+    elif tur == "karar":
+        sekil = Polygon([(X, y + h), (X + g, y), (X, y - h), (X - g, y)], facecolor="#fde3d4")
+    else:
+        sekil = Polygon([(X - g, y + h), (X + g, y + h), (X + g, y - h), (X - g, y - h)],
+                        facecolor="#dbe9fa")
+    sekil.set_edgecolor(CIZGI)
+    sekil.set_linewidth(1.2)
+    ax.add_patch(sekil)
+    ax.text(X, y, metin, ha="center", va="center", fontsize=9, color="#191919")
+
+
+def ok(ax, y1, y2):
+    """Ana akışta y1'den y2'ye aşağı doğru ok çizer."""
+    ax.annotate("", xy=(X, y2), xytext=(X, y1),
+                arrowprops={"arrowstyle": "-|>", "color": CIZGI, "linewidth": 1.2,
+                            "shrinkA": 0, "shrinkB": 0})
 
 
 def main():
-    fig, ax = plt.subplots(figsize=(9, 11))
-    ax.set_xlim(0, 10)
-    ax.set_ylim(0, 13)
+    fig, ax = plt.subplots(figsize=(8, 11))
+    ax.set_xlim(0.6, 9.4)
+    ax.set_ylim(0.1, 14.4)
     ax.axis("off")
 
-    kutu_ciz(ax, 5, 12.4, "BAŞLA\nAyarlar: k=5, test_orani=0.2, seed sayısı=30", "basla", 5)
-    kutu_ciz(ax, 5, 11.2, "Veriyi yükle: Breast Cancer (569 örnek, 30 özellik)\ny = 1 → kötü huylu", "islem", 5.6)
-    kutu_ciz(ax, 5, 10.0, "Model = Pipeline(StandardScaler → LogisticRegression)", "islem", 5.6)
-    kutu_ciz(ax, 5, 8.8, "Her seed için (0, 1, ..., 29) döngü", "karar", 4.2)
+    kutu(ax, 14.0, "BAŞLA", "oval", 2.4, 0.6)
+    kutu(ax, 12.9, "Ayarlar: k = 5, test oranı = 0.2, 30 seed\nVeriyi yükle: 569 örnek, 30 özellik", "girdi_cikti")
+    kutu(ax, 11.7, "Etiketleri çevir (1 = kötü huylu)\nseed = 0", "islem")
+    kutu(ax, 10.5, "a) Tek bölme: %80 ile eğit, %20 ile test et\n→ 1 ölçüm", "islem")
+    kutu(ax, 9.3, "b) 5-katlı CV: 5 tur, her örnek 1 kez test edilir\n→ 5 ölçümün ortalaması", "islem")
+    kutu(ax, 8.1, "accuracy, precision, recall, F1 değerlerini\nsonuç tablosuna ekle", "islem")
+    kutu(ax, 6.7, "seed = 29 oldu mu?", "karar", 4.2, 1.1)
+    kutu(ax, 5.2, "Yöntem başına ortalama ± std, min, max hesapla", "islem", yukseklik=0.6)
+    kutu(ax, 4.2, "Ek deney: aynı CV'yi k = 2, 3, 5, 10 için tekrarla", "islem", yukseklik=0.6)
+    kutu(ax, 3.1, "Bonus: veri sızıntısı\nyanlış (önce tüm veriye fit) ve doğru (Pipeline)", "islem")
+    kutu(ax, 1.9, "outputs/ klasörüne kaydet:\nCSV tablolar, PNG grafikler, MD rapor, JSON ayarlar", "girdi_cikti")
+    kutu(ax, 0.7, "BİTİR", "oval", 2.4, 0.6)
 
-    kutu_ciz(ax, 2.6, 7.4, "Tek train/test bölmesi\n%80 eğitim / %20 test\n→ 1 ölçüm", "islem", 3.8, 0.9)
-    kutu_ciz(ax, 7.4, 7.4, "5-katlı Stratified CV\n5 tur, her örnek 1 kez test\n→ 5 ölçümün ortalaması", "islem", 3.8, 0.9)
+    for y1, y2 in [(13.7, 13.3), (12.5, 12.1), (11.3, 10.9), (10.1, 9.7), (8.9, 8.5), (7.7, 7.25),
+                   (6.15, 5.5), (4.9, 4.5), (3.9, 3.5), (2.7, 2.3), (1.5, 1.0)]:
+        ok(ax, y1, y2)
+    ax.text(X + 0.15, 5.82, "Evet", fontsize=9, color="#191919")
 
-    kutu_ciz(ax, 5, 5.9, "accuracy, precision, recall, F1 → seed_bazli_sonuclar.csv", "islem", 5.8)
-    kutu_ciz(ax, 5, 4.8, "Yöntem başına ortalama ± std, min, max\n→ karsilastirma_ozeti.csv", "islem", 5.8, 0.8)
-
-    kutu_ciz(ax, 2.6, 3.4, "Ek deney: k = 2, 3, 5, 10\n→ k_etkisi.csv", "islem", 3.8, 0.8)
-    kutu_ciz(ax, 7.4, 3.4, "Bonus: veri sızıntısı\nyanlış (önce fit) vs doğru (Pipeline)\n→ veri_sizintisi.csv", "islem", 3.8, 0.95)
-
-    kutu_ciz(ax, 5, 1.9, "Grafikler (4 PNG) + sonuc_raporu.md + calisma_bilgisi.json\noutputs/ klasörüne kaydet", "cikti", 6.2, 0.8)
-    kutu_ciz(ax, 5, 0.75, "BİTİŞ", "basla", 2.2, 0.5)
-
-    ok_ciz(ax, 5, 12.08, 5, 11.52)
-    ok_ciz(ax, 5, 10.88, 5, 10.32)
-    ok_ciz(ax, 5, 9.68, 5, 9.12)
-    ok_ciz(ax, 4.2, 8.48, 2.8, 7.86)
-    ok_ciz(ax, 5.8, 8.48, 7.2, 7.86)
-    ok_ciz(ax, 2.8, 6.94, 4.2, 6.22)
-    ok_ciz(ax, 7.2, 6.94, 5.8, 6.22)
-    ok_ciz(ax, 5, 5.58, 5, 5.21)
-    ok_ciz(ax, 4.2, 4.39, 2.8, 3.81)
-    ok_ciz(ax, 5.8, 4.39, 7.2, 3.88)
-    ok_ciz(ax, 2.8, 2.99, 4.2, 2.31)
-    ok_ciz(ax, 7.2, 2.92, 5.8, 2.31)
-    ok_ciz(ax, 5, 1.49, 5, 1.0)
-
-    ax.text(5, 8.25, "tüm seed'ler bitene kadar tekrarla", ha="center", fontsize=8, color="#666666", style="italic")
-    ax.set_title("Akış Şeması – K-Fold ve Train/Test Karşılaştırması", fontsize=12, color="#191919")
+    # Döngü: karar "Hayır" ise sağdan yukarı, a) adımına geri dön
+    ax.plot([X + 2.1, 8.8, 8.8], [6.7, 6.7, 10.5], color=CIZGI, linewidth=1.2)
+    ax.annotate("", xy=(X + 2.9, 10.5), xytext=(8.82, 10.5),
+                arrowprops={"arrowstyle": "-|>", "color": CIZGI, "linewidth": 1.2, "shrinkA": 0, "shrinkB": 0})
+    ax.text(7.25, 6.8, "Hayır (seed + 1)", fontsize=9, color="#191919")
 
     yol = Path(__file__).resolve().parent / "akis_semasi.png"
     fig.tight_layout()
     fig.savefig(yol, dpi=150)
-    print(f"Kaydedildi: {yol}")
+    plt.close(fig)
+    print("Kaydedildi: docs/akis_semasi.png")
 
 
 if __name__ == "__main__":
