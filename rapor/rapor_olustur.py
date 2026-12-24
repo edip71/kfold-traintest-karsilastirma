@@ -6,6 +6,8 @@ Yani önce ana kod çalıştırılmalıdır:
     python rapor/rapor_olustur.py
 Çıktı: rapor/Proje_Raporu_Edip_Pehlivanli.pdf
 """
+import json
+import sys
 from datetime import date
 from pathlib import Path
 
@@ -122,6 +124,9 @@ def sekil(yol, aciklama, genislik_cm=15):
 
 def verileri_oku():
     """Raporda kullanılacak tüm sayıları outputs/ klasöründen okur."""
+    ayar = json.loads((CIKTI / "calisma_bilgisi.json").read_text(encoding="utf-8"))
+    if (ayar["k"], ayar["test_orani"]) != (5, 0.2):  # rapor metni bu ayarlara göre yazıldı
+        sys.exit("Rapor k=5 ve test oranı=0.2 içindir. Önce: python kfold_karsilastirma.py")
     sonuclar = pd.read_csv(CIKTI / "seed_bazli_sonuclar.csv")
     ozet = pd.read_csv(CIKTI / "karsilastirma_ozeti.csv")
     k_tab = pd.read_csv(CIKTI / "k_etkisi.csv")
@@ -200,7 +205,8 @@ def bolum_yontem(v):
             "random_state=seed). Veri 5 parçaya bölünür; her turda 1 parça test, 4 parça eğitim olur. "
             "Her örnek tam bir kez test edilir; sonuç 5 ölçümün ortalamasıdır.",
             "İki yöntemde de model her turda verinin %80'i ile eğitilir. Böylece fark eğitim verisi "
-            "miktarından değil, değerlendirmenin kaç ölçüme dayandığından kaynaklanır.",
+            "miktarından değil, değerlendirme biçiminden kaynaklanır: 114 örnekle tek ölçüm yerine "
+            "569 örneğin tamamıyla 5 ölçüm.",
         ]),
         p("2.4 Deney düzeni ve metrikler", "h2"),
         *maddeler([
@@ -220,7 +226,7 @@ def bolum_akis():
     return [
         PageBreak(),
         p("3. Akış Şeması ve Algoritma", "h1"),
-        sekil(PROJE / "docs" / "akis_semasi.png", "Şekil 1 – Projenin akış şeması", 13),
+        sekil(PROJE / "docs" / "akis_semasi.png", "Şekil 1 – Projenin akış şeması", 12),
         p("Algoritma (kfold_karsilastirma.py):", "h3"),
         *numarali([
             "Veriyi yükle, etiketleri çevir (1 = kötü huylu).",
@@ -269,11 +275,12 @@ def bolum_bulgular(v):
             f"Fark {(en_iyi['accuracy'] - en_kotu['accuracy']) * 100:.2f} puan.",
             f"5-katlı CV'de aralık yalnızca {cv['accuracy_min']:.4f} – {cv['accuracy_max']:.4f}.",
             f"Standart sapma: tek bölme {tek['accuracy_std']:.4f}, CV {cv['accuracy_std']:.4f} "
-            f"→ tek bölme yaklaşık <b>{tek['accuracy_std'] / cv['accuracy_std']:.1f} kat</b> daha fazla oynuyor.",
-            f"Recall'da fark daha da büyük: {tek['recall_std']:.4f} ile {cv['recall_std']:.4f}.",
+            f"→ tek bölmenin oynaması CV'ninkinin yaklaşık <b>{tek['accuracy_std'] / cv['accuracy_std']:.1f} katı</b>.",
+            f"En oynak metrik recall: std {tek['recall_std']:.4f} (tek bölme) ve {cv['recall_std']:.4f} (CV). "
+            "Tek bölmenin test kümesinde yalnızca 42 kötü huylu örnek var.",
         ]),
         p("4.2 k değerinin etkisi", "h2"),
-        p("Tablo 2 – Farklı k değerleri için 5-katlı CV sonuçları", "sekil"),
+        p("Tablo 2 – Farklı k değerleri için k-katlı CV sonuçları", "sekil"),
         tablo(k_tablo, [1.4, 2.4, 2.9, 3.3, 2.8, 2.6]),
         Spacer(1, 6),
         sekil(CIKTI / "03_k_etkisi.png", "Şekil 4 – Ortalama accuracy ± seed'ler arası standart sapma", 11),
@@ -284,9 +291,9 @@ def bolum_bulgular(v):
         p("Senaryo A'da kullanılan yanlış ve doğru kod:", "h3"),
         p("# YANLIŞ: scaler test katlarını da görüyor<br/>"
           "X_olcekli = StandardScaler().fit_transform(X)<br/>"
-          "cross_validate(LogisticRegression(), X_olcekli, y, cv=katlama)<br/><br/>"
+          "cross_validate(LogisticRegression(max_iter=1000), X_olcekli, y, cv=katlama)<br/><br/>"
           "# DOĞRU: scaler her katta sadece eğitim kısmına fit ediliyor<br/>"
-          "model = make_pipeline(StandardScaler(), LogisticRegression())<br/>"
+          "model = make_pipeline(StandardScaler(), LogisticRegression(max_iter=1000))<br/>"
           "cross_validate(model, X, y, cv=katlama)", "kod"),
         sekil(CIKTI / "04_veri_sizintisi.png", "Şekil 5 – Sızıntının accuracy üzerindeki etkisi", 11),
     ]
@@ -303,22 +310,25 @@ def bolum_yorum(v):
             f"<b>Tek bölme şansa bağlı:</b> Test kümesinde yalnızca {test_sayisi} örnek var; her örnek accuracy'yi "
             f"yaklaşık {100 / test_sayisi:.2f} puan etkiliyor. Zor örneklerin teste düşüp düşmemesi sonucu birkaç "
             "puan değiştirebiliyor. Bu yüzden aynı model bir seed'de %94, başka bir seed'de %100 görünüyor.",
-            f"<b>CV daha kararlı:</b> Her örnek tam bir kez test ediliyor ve sonuç 5 ölçümün ortalaması. "
-            f"Ortalama almak rastgele dalgalanmayı azaltıyor (std {tek['accuracy_std']:.4f} → {cv['accuracy_std']:.4f}).",
+            "<b>CV daha kararlı:</b> Her örnek tam bir kez test ediliyor, yani zor örnekler her seferinde sonuca "
+            "dahil. Seed değişince yalnızca örneklerin hangi kata düştüğü değişiyor. "
+            f"5 ölçümün ortalamasını almak da dalgalanmayı azaltıyor (std {tek['accuracy_std']:.4f} → {cv['accuracy_std']:.4f}).",
             f"<b>Ortalamalar yakın:</b> İki yöntemin ortalaması neredeyse aynı ({tek['accuracy_mean']:.4f} ve "
             f"{cv['accuracy_mean']:.4f}). Yani tek bölme sistematik olarak yanlış değil, <b>güvenilmez</b>. "
             "Tek bir sayı raporlandığında okuyucu o sayının şanslı mı şanssız mı olduğunu bilemez.",
             f"<b>k etkisi:</b> k büyüdükçe model daha fazla veriyle eğitildiği için ortalama hafifçe arttı "
             f"({k['accuracy_ort'].iloc[0]:.4f} → {k['accuracy_ort'].iloc[-1]:.4f}) ve sonuç daha kararlı hale geldi. "
             f"Buna karşılık katların kendi içindeki dalgalanma arttı, çünkü her test parçası küçüldü. Çalışma süresi de "
-            f"yaklaşık {k['calisma_suresi_sn'].iloc[-1] / k['calisma_suresi_sn'].iloc[0]:.0f} kat uzadı. "
-            "Bu nedenle k = 5 veya 10 pratikte iyi bir dengedir.",
+            f"yaklaşık {k['calisma_suresi_sn'].iloc[-1] / k['calisma_suresi_sn'].iloc[0]:.0f} katına çıktı. "
+            "Bu nedenle k = 5 veya 10 pratikte sık tercih edilir.",
             f"<b>Scaler sızıntısı küçük çıktı</b> ({a_yanlis:.4f} ve {a_dogru:.4f}). StandardScaler yalnızca ortalama "
-            "ve standart sapma öğrenir; 569 örnekte test katının bunlara katkısı çok azdır. Ancak yöntem prensipte "
+            "ve standart sapma öğrenir; 569 örnekte test katı bunları çok az değiştirir; fark seed'ler arası "
+            "oynamadan (0.003) bile küçüktür. Ancak yöntem prensipte "
             "yanlıştır, çünkü test verisinin bilgisi eğitime girmektedir.",
             f"<b>Özellik seçimi sızıntısı büyük çıktı</b> ({b_yanlis:.4f} ve {b_dogru:.4f}). Etiketler rastgele "
             "olduğu için gerçek başarı ~%50 olmalıdır. Yanlış yöntemde SelectKBest, test örnekleri dahil tüm "
             "veriye bakarak etiketlerle tesadüfen ilişkili özellikleri seçmiş ve model başarılı görünmüştür. "
+            "Doğru yöntemin tam 0.50 çıkmaması normaldir: 200 örnekte tesadüfi sapma yaklaşık ±0.035'tir. "
             "Sonuç: veriden bir şey öğrenen her adım Pipeline içinde olmalıdır.",
         ]),
         p("5.2 Sınırlılıklar", "h2"),
@@ -326,8 +336,10 @@ def bolum_yorum(v):
             "Tek veri seti ve tek model kullanıldı; sonuçlar başka veri/modellere doğrudan genellenemez.",
             "Veri seti küçük ve görece kolay (~%97–98 başarı). Daha zor veya dengesiz verilerde tek bölmenin "
             "oynaması muhtemelen daha büyük olur.",
-            "5-katlı CV de tamamen kararlı değildir (seed ile ±0.003 oynuyor). RepeatedStratifiedKFold daha "
-            "güvenilir tahmin verebilir.",
+            "5-katlı CV de tamamen kararlı değildir (std 0.003). Farklı bölmelerle tekrarlanıp ortalaması "
+            "alınabilir (RepeatedStratifiedKFold).",
+            "Ölçülen std yalnızca <b>aynı 569 örneğin farklı bölünmesinden</b> gelen oynamadır. Modelin yepyeni "
+            "hastalardaki başarısının belirsizliği bundan daha büyüktür.",
             "Hiperparametre ayarı yapılmadı. Yapılsaydı ayrıca iç içe (nested) CV gerekirdi.",
             "K-Fold örneklerin bağımsız olduğunu varsayar. Zaman serisi ya da aynı kişiye ait birden fazla kayıt "
             "içeren verilerde TimeSeriesSplit veya GroupKFold kullanılmalıdır.",
@@ -340,7 +352,7 @@ def bolum_yorum(v):
           "bir modelin başarısı raporlanırken tek bir bölmenin sonucu yerine çapraz doğrulama sonucu "
           "<b>ortalama ± standart sapma</b> biçiminde verilmelidir. Ön işleme adımları da veri sızıntısını "
           "önlemek için Pipeline içinde tutulmalıdır."),
-        p("Kaynaklar (erişim tarihi: 13.12.2026)", "h1"),
+        p("Kaynaklar (erişim tarihi: 24.12.2026)", "h1"),
         *maddeler([
             "scikit-learn – Cross-validation: https://scikit-learn.org/stable/modules/cross_validation.html",
             "scikit-learn – Common pitfalls: https://scikit-learn.org/stable/common_pitfalls.html",
@@ -353,6 +365,8 @@ def bolum_yorum(v):
 
 
 def main():
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8")
     v = verileri_oku()
     belge = RaporBelgesi(str(PDF_YOLU), pagesize=A4, leftMargin=2 * cm, rightMargin=2 * cm,
                          topMargin=2 * cm, bottomMargin=2 * cm,

@@ -1,51 +1,38 @@
 # NOTLAR – Ne denedim, ne yanlış gitti, nasıl düzelttim
 
-## 13.12.2026
+## 13.12.2026 – İlk sürüm
 
-- **Ortam:** Bilgisayarımda Python kurulu değildi; `python` yazınca Windows Store açılıyordu.
-  `winget install Python.Python.3.12` ile Python 3.12 kurdum. Projeye ayrı bir sanal ortam
-  (`.venv`) açtım, böylece kütüphaneler sistemi kirletmiyor. `.venv` klasörünü `.gitignore`'a ekledim.
-- **Veri seti seçimi:** İndirme ya da hesap gerektirmediği için scikit-learn'deki Breast Cancer
-  veri setini seçtim. İlk fark ettiğim şey, orijinal etiketlerde 1'in "iyi huylu" olmasıydı.
-  Bu durumda recall "iyi huyluları ne kadar yakaladık" anlamına geliyordu, bu da tıbbi açıdan
-  anlamsız. `y = 1 - target` ile etiketleri ters çevirip pozitif sınıfı "kötü huylu" yaptım.
-- **Adil karşılaştırma:** Önce tek bölmede `stratify` kullanmamayı düşündüm. Ama CV tarafında
-  `StratifiedKFold` kullandığım için tek bölmede de `stratify=y` verdim. Böylece fark
-  tabakalamadan değil, gerçekten ölçüm sayısından geliyor. İki yöntem de her turda verinin
-  %80'i ile eğitiyor (test_size=0.2 ↔ k=5).
-- **Bonus'ta beklenmedik sonuç:** Scaler'ı tüm veriye fit ederek sızıntı oluşturdum ama fark
-  neredeyse sıfır çıktı (0.9789 vs 0.9785). İlk başta kodda hata yaptığımı düşündüm. Sonra
-  StandardScaler'ın sadece ortalama ve standart sapma öğrendiğini, 569 örnekte bu değerlerin
-  test katı eklense de çok az değiştiğini anladım. Sızıntının gerçekten tehlikeli olduğunu
-  göstermek için ikinci bir senaryo ekledim: tamamen rastgele veride özellik seçimini
-  CV'den önce yapınca model %79 başarılı göründü, doğru yapınca ~%54 (şans seviyesi) çıktı.
-- **Grafik sorunları:** İlk çizimde kutu grafiğindeki "std / aralık" yazısı başlıkla üst üste
-  bindi. Seed grafiğinde sağdaki "en şanslı bölme" yazısı kesildi. Sızıntı grafiğinde de
-  lejant sayı etiketlerinin üstüne geldi. y-ekseni üst sınırını büyütüp, x-ekseni sınırını
-  genişletip, lejantı ortaya alarak düzelttim.
-- **Çıktıların koddan gelmesi:** Rapordaki yorumları elle yazmak yerine `rapor_yaz()`
-  fonksiyonuna sayıları koddan çektirdim. Kod tekrar çalışınca `outputs/sonuc_raporu.md`
-  güncel sayılarla yeniden oluşuyor.
-- **PDF rapor:** Raporu elle yazıp sayıları kopyalamak yerine `rapor/rapor_olustur.py` ile
-  ürettim. Sayılar doğrudan `outputs/` klasöründeki CSV'lerden okunuyor, bu yüzden rapor ile
-  kodun çıktısı her zaman aynı. İlk denemede kod kutusundaki Türkçe karakterler kare çıktı
-  (Courier yazı tipinde ş, ı, ğ yok). DejaVu Sans Mono kullanarak düzelttim. Tablo 1'de
-  sayılar hücreye sığmayıp bölündüğü için tabloyu "satırlar metrik, sütunlar yöntem"
-  şeklinde çevirdim.
+- **Python kurulu değildi.** Bilgisayarda `python` komutu sadece Windows Store kısayoluydu.
+  Python 3.12 kuruldu ve projeye ayrı bir sanal ortam (`.venv`) açıldı. `.venv` depoya girmesin
+  diye `.gitignore` dosyasına eklendi.
+- **Etiketler ters geliyordu.** Breast Cancer veri setinde 1 = iyi huylu. Böyle kalsaydı recall
+  "iyi huyluların ne kadarı yakalandı" anlamına gelecekti. `y = 1 - target` ile pozitif sınıf
+  "kötü huylu" yapıldı.
+- **Karşılaştırmanın adil olması gerekiyordu.** CV tarafında `StratifiedKFold` kullanıldığı için
+  tek bölmede de `stratify=y` verildi. İki yöntem de verinin %80'i ile eğitiyor.
+- **Bonusta fark neredeyse çıkmadı.** Scaler tüm veriye fit edilince sonuç 0.9785'ten sadece
+  0.9789'a çıktı. Sebep: StandardScaler yalnızca ortalama ve std öğreniyor, 569 örnekte test katı
+  bunları çok az değiştiriyor. Sızıntının zararını göstermek için ikinci bir senaryo eklendi:
+  rastgele veride özellik seçimi. Yanlış yöntem %79, doğru yöntem %54 verdi.
+- **Grafiklerde yazılar çakıştı.** Kutu grafiğinde açıklama başlığın üstüne bindi, sızıntı
+  grafiğinde "şans seviyesi" yazısı çubuğun altında kaldı. Eksen sınırları genişletildi, yazı
+  lejanta taşındı.
+- **PDF'te Türkçe karakterler kare çıktı.** Kod kutusundaki Courier yazı tipinde ş, ı, ğ yoktu.
+  DejaVu Sans Mono kullanılınca düzeldi.
 
-## 24.12.2026
+## 24.12.2026 – Kontrol ve düzeltmeler
 
-- **Teslim kuralları değişti:** LMS'deki ödev sayfasında teslimin, metin kutusuna konu
-  numarası/ad ve public GitHub linki yazılarak ve deponun ZIP dosyası (en fazla 5 MB)
-  yüklenerek yapılacağı yazıyor. ZIP'in içinde .py, outputs/ ve PDF zaten bulunduğu için
-  maildeki "ayrı ayrı yükleme" şartı da karşılanıyor.
-- **Rapor güncellendi:** GitHub deposu açıldığı için `rapor_olustur.py` içindeki
-  `GITHUB_ADRESI` değişkenine depo linkini yazdım ve PDF'i yeniden ürettim. Artık kapakta
-  GitHub adresi görünüyor.
-
-## Sonraki günler için yapılacaklar
-
-- [x] GitHub deposunu aç ve push et
-- [ ] Sunum için canlı değişiklik provası (`--k 10`, `--test-orani 0.3`, `max_iter` değişikliği)
-- [ ] Yedek ekran görüntüsü / 15 sn ekran kaydı
-- [ ] LMS'ye yükleme: .py + outputs + PDF (son: 27.12.2026 23:59)
+- **Standart sapmalar aynı formülle hesaplanmıyordu.** Seed'ler arası std `ddof=1`, kat içi std ise
+  NumPy varsayılanı `ddof=0` ile hesaplanıyordu. Hepsi `ddof=1` yapıldı. Ana sonuçlar değişmedi,
+  sadece kat içi std değerleri büyüdü (k=5 için 0.0114 → 0.0128).
+- **Deneme yapınca teslim çıktıları eziliyordu.** `--k 10` ile çalıştırınca `outputs/` klasörünün
+  üstüne yazılıyordu. Artık farklı ayarların sonuçları `outputs_deneme/` klasörüne gidiyor.
+- **Anlamsız ayarlar kabul ediliyordu.** `--k 1` uzun bir kütüphane hatasıyla, `--seed-sayisi 1` ise
+  `nan` standart sapmayla bitiyordu. Şimdi baştan açıklayıcı bir mesaj veriliyor.
+- **Belgelerde hatalar vardı.** README'de `max_iter` için "varsayılan" yazıyordu, oysa kodda 1000
+  (varsayılan 100). PDF'te Tablo 2'nin başlığı "5-katlı" diyordu, oysa tabloda k = 2, 3, 5, 10 var.
+- **Akış şemasında döngü görünmüyordu.** Karar kutusu ve geri dönüş oku eklenerek yeniden çizildi.
+- **Not defteri eksikti.** Konu tanımında istendiği için `kfold_karsilastirma.ipynb` eklendi. Aynı
+  fonksiyonları `.py` dosyasından alıyor, böylece iki ayrı kod oluşmuyor.
+- **Sonuçlar ayrıca doğrulandı.** 30 seed'in tüm metrikleri `cross_validate` ve `Pipeline`
+  kullanılmadan, elle yazılan bir döngüyle yeniden hesaplandı ve CSV ile aynı çıktı.
