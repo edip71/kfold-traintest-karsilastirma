@@ -23,12 +23,15 @@ Yöntem:
   python kfold_karsilastirma.py --k 10          # 10-katlı CV
   python kfold_karsilastirma.py --seed-sayisi 50 --test-orani 0.3
 
-Tüm sonuçlar outputs/ klasörüne CSV / PNG / MD / JSON olarak kaydedilir.
+Sonuçlar CSV / PNG / MD / JSON olarak kaydedilir:
+  - varsayılan ayarlarla      -> outputs/         (teslim edilen çıktılar)
+  - farklı bir ayar verilirse -> outputs_deneme/  (teslim çıktıları bozulmasın)
 """
 
 import argparse
 import json
 import platform
+import sys
 import time
 from datetime import datetime
 from pathlib import Path
@@ -51,14 +54,16 @@ from sklearn.preprocessing import StandardScaler
 # ---------------------------------------------------------------------------
 # AYARLAR (sunumda canlı değişiklik için en kolay yer burası)
 # ---------------------------------------------------------------------------
-CIKTI_KLASORU = Path(__file__).resolve().parent / "outputs"
+PROJE_KLASORU = Path(__file__).resolve().parent
+CIKTI_KLASORU = PROJE_KLASORU / "outputs"          # teslim edilen çıktılar
+DENEME_KLASORU = PROJE_KLASORU / "outputs_deneme"  # farklı ayarla yapılan denemeler
 METRIKLER = ["accuracy", "precision", "recall", "f1"]
 VARSAYILAN_K = 5            # çapraz doğrulamadaki kat sayısı
 VARSAYILAN_TEST_ORANI = 0.2  # tek bölmede test kümesinin oranı (%20)
 VARSAYILAN_SEED_SAYISI = 30  # kaç farklı random_state denenecek
 K_LISTESI = [2, 3, 5, 10]    # k etkisi deneyinde denenecek değerler
 
-# Grafik renkleri (renk körlüğüne dayanıklı, doğrulanmış palet)
+# Grafik renkleri (turuncu-mavi, renk körlüğünde de ayırt edilebilir)
 RENK_TEK = "#f47230"   # turuncu  -> tek train/test bölmesi
 RENK_CV = "#257de0"    # mavi     -> k-katlı CV
 RENK_METIN = "#191919"
@@ -122,11 +127,13 @@ def kfold_degerlendir(model, X, y, seed, k):
     Veri k parçaya bölünür; her turda 1 parça test, kalan k-1 parça eğitim
     olur. Böylece her örnek tam olarak 1 kez test edilir. Sonuç, k turun
     ORTALAMASIDIR. "kat_ici_std" ise k turun kendi arasındaki dalgalanmasıdır.
+    ddof=1: örneklem standart sapması (n-1'e bölünür). Projedeki tüm standart
+    sapmalar aynı formülle hesaplanır (pandas'ın std() varsayılanı da budur).
     """
     katlama = StratifiedKFold(n_splits=k, shuffle=True, random_state=seed)
     sonuc = cross_validate(model, X, y, cv=katlama, scoring=METRIKLER)
     ozet = {m: sonuc[f"test_{m}"].mean() for m in METRIKLER}
-    ozet["kat_ici_std"] = sonuc["test_accuracy"].std()
+    ozet["kat_ici_std"] = sonuc["test_accuracy"].std(ddof=1)
     return ozet
 
 
@@ -181,7 +188,7 @@ def k_etkisi_deneyi(X, y, seedler, k_listesi):
 def sizinti_deneyi(X, y, seedler, k):
     """BONUS: Veri sızıntısını iki senaryoda gösterir.
 
-    Senaryo A (hocanın istediği): StandardScaler'ı CV'den ÖNCE tüm veriye fit
+    Senaryo A (proje konusundaki bonus): StandardScaler'ı CV'den ÖNCE tüm veriye fit
       etmek. Test katlarının ortalama/std bilgisi eğitime sızar.
     Senaryo B (etkiyi büyütmek için ek): Tamamen RASTGELE (anlamsız) bir
       veride özellik seçimini CV'den önce tüm veriye yapmak. Gerçekte
@@ -253,6 +260,8 @@ def grafik_dagilim(sonuclar, k, yol):
                     ha="center", fontsize=9, color=RENK_METIN)
 
     alt_sinir, ust_sinir = ax.get_ylim()
+    isaretler = [i for i in ax.get_yticks() if alt_sinir <= i <= 1.0001]  # accuracy 1'i geçemez
+    ax.set_yticks(isaretler)
     ax.set_ylim(alt_sinir, ust_sinir + (ust_sinir - alt_sinir) * 0.12)  # açıklamalara yer aç
     ax.set_xticks(range(len(yontemler)), yontemler)
     ax.set_ylabel("Accuracy", color=RENK_METIN)
@@ -297,8 +306,10 @@ def grafik_k_etkisi(k_tablosu, yol):
                 color=RENK_CV, linewidth=2, marker="o", markersize=8, markeredgecolor="white",
                 capsize=5, elinewidth=1.5)
     for _, satir in k_tablosu.iterrows():
-        ax.annotate(f"±{satir['seedler_arasi_std']:.4f}", xy=(satir["k"], satir["accuracy_ort"]),
-                    xytext=(10, -4), textcoords="offset points", fontsize=9, color=RENK_METIN)
+        ax.annotate(f"±{satir['seedler_arasi_std']:.4f}",
+                    xy=(satir["k"], satir["accuracy_ort"] + satir["seedler_arasi_std"]),
+                    xytext=(0, 5), textcoords="offset points", ha="center", fontsize=9, color=RENK_METIN)
+    ax.margins(x=0.08, y=0.12)  # yazılar eksene ve başlığa değmesin
     ax.set_xticks(k_tablosu["k"])
     ax.set_xlabel("k (kat sayısı)", color=RENK_METIN)
     ax.set_ylabel("Ortalama accuracy (± seed'ler arası std)", color=RENK_METIN)
@@ -364,6 +375,7 @@ def rapor_yaz(sonuclar, ozet, k_tablosu, sizinti_tablosu, ayarlar, yol):
     en_iyi = tek_satirlar.loc[tek_satirlar["accuracy"].idxmax()]
     en_kotu = tek_satirlar.loc[tek_satirlar["accuracy"].idxmin()]
     std_orani = tek["accuracy_std"] / cv["accuracy_std"]
+    test_sayisi = int(np.ceil(ayarlar["test_orani"] * ayarlar["n_ornek"]))  # sklearn yukarı yuvarlar
 
     okunur = pd.DataFrame({
         "Yöntem": ozet["yontem"],
@@ -393,13 +405,13 @@ def rapor_yaz(sonuclar, ozet, k_tablosu, sizinti_tablosu, ayarlar, yol):
   sonucu **{en_kotu['accuracy']:.4f}** (seed={int(en_kotu['seed'])}) ile **{en_iyi['accuracy']:.4f}**
   (seed={int(en_iyi['seed'])}) arasında değişti. Fark: **{(en_iyi['accuracy'] - en_kotu['accuracy']) * 100:.2f} puan**.
 - Tek bölmenin seed'ler arası standart sapması **{tek['accuracy_std']:.4f}**, {k}-katlı CV'ninki
-  **{cv['accuracy_std']:.4f}**. Yani tek bölme yaklaşık **{std_orani:.1f} kat** daha fazla oynuyor.
+  **{cv['accuracy_std']:.4f}**. Tek bölmenin oynaması CV'ninkinin yaklaşık **{std_orani:.1f} katı**.
 - İki yöntemin ortalaması birbirine yakın ({tek['accuracy_mean']:.4f} vs {cv['accuracy_mean']:.4f}).
   Sorun ortalamada değil, **tek bir ölçümün şansa bağlı olmasında**: raporlanan tek sayı
   hangi seed'in seçildiğine bağlı.
 - CV daha kararlı çünkü her örnek tam 1 kez test ediliyor ve sonuç {k} ölçümün ortalaması.
-  Tek bölmede ise sadece {int(round(ayarlar['test_orani'] * ayarlar['n_ornek']))} örnek test ediliyor; her test
-  örneği accuracy'yi yaklaşık {100 / round(ayarlar['test_orani'] * ayarlar['n_ornek']):.2f} puan etkiliyor.
+  Tek bölmede ise {ayarlar['n_ornek']} örneğin sadece {test_sayisi} tanesi test ediliyor; her test
+  örneği accuracy'yi yaklaşık {100 / test_sayisi:.2f} puan etkiliyor.
 
 ## 3. k değerinin etkisi
 
@@ -412,12 +424,12 @@ def rapor_yaz(sonuclar, ozet, k_tablosu, sizinti_tablosu, ayarlar, yol):
 - `kat_ici_std_ort`: tek bir CV çalıştırmasında katlar arasındaki dalgalanma.
 - `calisma_suresi_sn`: bir CV çalıştırmasının ortalama süresi (k büyüdükçe artar).
 
-Gözlem: k={k_tablosu['k'].iloc[0]} iken seed'ler arası std {k_tablosu['seedler_arasi_std'].iloc[0]:.4f},
-k={k_tablosu['k'].iloc[-1]} iken {k_tablosu['seedler_arasi_std'].iloc[-1]:.4f}. k büyüdükçe **nihai sonuç** daha kararlı
-oluyor, ama **tek tek katlar** daha çok dalgalanıyor (kat içi std {k_tablosu['kat_ici_std_ort'].iloc[0]:.4f} →
-{k_tablosu['kat_ici_std_ort'].iloc[-1]:.4f}), çünkü her katın test kümesi küçülüyor. Bedeli de süre:
-k={k_tablosu['k'].iloc[-1]}, k={k_tablosu['k'].iloc[0]}'ye göre yaklaşık
-{k_tablosu['calisma_suresi_sn'].iloc[-1] / k_tablosu['calisma_suresi_sn'].iloc[0]:.1f} kat yavaş. 5 ve 10 yaygın bir denge noktasıdır.
+k={k_tablosu['k'].iloc[0]} değerinden k={k_tablosu['k'].iloc[-1]} değerine geçince:
+
+- Nihai sonucun oynaması (seed'ler arası std): {k_tablosu['seedler_arasi_std'].iloc[0]:.4f} → {k_tablosu['seedler_arasi_std'].iloc[-1]:.4f}
+- Tek tek katların dalgalanması (kat içi std): {k_tablosu['kat_ici_std_ort'].iloc[0]:.4f} → {k_tablosu['kat_ici_std_ort'].iloc[-1]:.4f}.
+  k büyüdükçe her katın test kümesi küçülür, bu yüzden tek bir kat daha oynaktır.
+- Süre yaklaşık {k_tablosu['calisma_suresi_sn'].iloc[-1] / k_tablosu['calisma_suresi_sn'].iloc[0]:.1f} katına çıkıyor, çünkü model k kez eğitiliyor. k=5 ve k=10 yaygın tercihlerdir.
 
 ## 4. Bonus – Veri sızıntısı
 
@@ -426,12 +438,13 @@ k={k_tablosu['k'].iloc[-1]}, k={k_tablosu['k'].iloc[0]}'ye göre yaklaşık
 ![Sızıntı](04_veri_sizintisi.png)
 
 - **Senaryo A (scaler):** yanlış {sizinti_a[0]:.4f}, doğru {sizinti_a[1]:.4f}, fark
-  {(sizinti_a[0] - sizinti_a[1]) * 100:+.2f} puan. StandardScaler sadece ortalama ve std öğrendiği için
-  bu veri setinde sızıntının etkisi küçük; ama yöntem yine de **yanlış**, çünkü test verisi eğitime
-  bilgi taşıyor.
+  {(sizinti_a[0] - sizinti_a[1]) * 100:+.2f} puan (seed'ler arası std: {sizinti_tablosu['accuracy_std'].iloc[1] * 100:.2f} puan). StandardScaler sadece
+  ortalama ve std öğrendiği için sızıntının etkisinin küçük olması beklenir; yöntem yine de **yanlış**,
+  çünkü test verisi eğitime bilgi taşıyor.
 - **Senaryo B (özellik seçimi, rastgele veri):** yanlış {sizinti_b[0]:.4f}, doğru {sizinti_b[1]:.4f}.
-  Veride öğrenilecek hiçbir şey yokken yanlış yöntem modeli başarılı gösteriyor; doğru yöntem gerçeği
-  (≈0.50, yazı-tura) gösteriyor. Sızıntı, veriden "öğrenen" adım ne kadar güçlüyse o kadar tehlikeli.
+  Veride öğrenilecek hiçbir şey yokken yanlış yöntem modeli başarılı gösteriyor; doğru yöntem
+  şans seviyesine (0.50) yakın kalıyor. Tam 0.50 çıkmaması normal: sadece 200 örnekte tesadüfi sapma
+  yaklaşık ±0.035'tir (√(0.5·0.5/200)). Sızıntı, etiketlere bakan adımlarda çok daha tehlikeli.
 - **Çözüm:** veriden bir şey öğrenen her ön işleme adımını (scaler, özellik seçimi, eksik değer
   doldurma…) `Pipeline` içine koymak. Böylece `cross_validate` her katta bu adımı yalnızca eğitim
   kısmına fit eder.
@@ -464,12 +477,25 @@ def argumanlari_al():
                         help="tek bölmedeki test oranı (varsayılan 0.2)")
     parser.add_argument("--seed-sayisi", type=int, default=VARSAYILAN_SEED_SAYISI,
                         help="denenecek random_state sayısı (varsayılan 30)")
-    return parser.parse_args()
+    args = parser.parse_args()
+    # Anlamsız değerleri baştan, anlaşılır bir mesajla reddet
+    if not 2 <= args.k <= 50:
+        parser.error("--k 2 ile 50 arasında olmalı (en az 2 kat gerekir)")
+    if not 0.05 <= args.test_orani <= 0.95:
+        parser.error("--test-orani 0.05 ile 0.95 arasında olmalı")
+    if args.seed_sayisi < 2:
+        parser.error("--seed-sayisi en az 2 olmalı (tek değerin standart sapması olmaz)")
+    return args
 
 
 def main():
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8")  # Türkçe karakterler her terminalde çalışsın
     args = argumanlari_al()
-    CIKTI_KLASORU.mkdir(exist_ok=True)
+    varsayilan_mi = (args.k, args.test_orani, args.seed_sayisi) == (
+        VARSAYILAN_K, VARSAYILAN_TEST_ORANI, VARSAYILAN_SEED_SAYISI)
+    klasor = CIKTI_KLASORU if varsayilan_mi else DENEME_KLASORU
+    klasor.mkdir(exist_ok=True)
     seedler = list(range(args.seed_sayisi))  # 0, 1, 2, ..., seed_sayisi-1
 
     print("1/5 Veri yükleniyor...")
@@ -487,15 +513,15 @@ def main():
     sizinti_tablosu = sizinti_deneyi(X, y, seedler, args.k)
 
     print("5/5 Çıktılar kaydediliyor...")
-    sonuclar.to_csv(CIKTI_KLASORU / "seed_bazli_sonuclar.csv", index=False)
-    ozet.to_csv(CIKTI_KLASORU / "karsilastirma_ozeti.csv", index=False)
-    k_tablosu.to_csv(CIKTI_KLASORU / "k_etkisi.csv", index=False)
-    sizinti_tablosu.to_csv(CIKTI_KLASORU / "veri_sizintisi.csv", index=False)
+    sonuclar.to_csv(klasor / "seed_bazli_sonuclar.csv", index=False)
+    ozet.to_csv(klasor / "karsilastirma_ozeti.csv", index=False)
+    k_tablosu.to_csv(klasor / "k_etkisi.csv", index=False)
+    sizinti_tablosu.to_csv(klasor / "veri_sizintisi.csv", index=False)
 
-    grafik_dagilim(sonuclar, args.k, CIKTI_KLASORU / "01_dagilim_kutu.png")
-    grafik_seed_bazli(sonuclar, CIKTI_KLASORU / "02_seed_bazli.png")
-    grafik_k_etkisi(k_tablosu, CIKTI_KLASORU / "03_k_etkisi.png")
-    grafik_sizinti(sizinti_tablosu, CIKTI_KLASORU / "04_veri_sizintisi.png")
+    grafik_dagilim(sonuclar, args.k, klasor / "01_dagilim_kutu.png")
+    grafik_seed_bazli(sonuclar, klasor / "02_seed_bazli.png")
+    grafik_k_etkisi(k_tablosu, klasor / "03_k_etkisi.png")
+    grafik_sizinti(sizinti_tablosu, klasor / "04_veri_sizintisi.png")
 
     ayarlar = {
         "zaman": datetime.now().strftime("%Y-%m-%d %H:%M"),
@@ -505,15 +531,15 @@ def main():
         "n_ornek": int(X.shape[0]),
         "k_listesi": K_LISTESI,
     }
-    rapor_yaz(sonuclar, ozet, k_tablosu, sizinti_tablosu, ayarlar, CIKTI_KLASORU / "sonuc_raporu.md")
-    calisma_bilgisi_kaydet(ayarlar, CIKTI_KLASORU / "calisma_bilgisi.json")
+    rapor_yaz(sonuclar, ozet, k_tablosu, sizinti_tablosu, ayarlar, klasor / "sonuc_raporu.md")
+    calisma_bilgisi_kaydet(ayarlar, klasor / "calisma_bilgisi.json")
 
     # Ekrana kısa özet (asıl sonuçlar dosyalarda)
     print("\nÖZET (accuracy, ortalama ± std):")
     for _, satir in ozet.iterrows():
         print(f"  {satir['yontem']:<25} {satir['accuracy_mean']:.4f} ± {satir['accuracy_std']:.4f}"
               f"   (min {satir['accuracy_min']:.4f}, max {satir['accuracy_max']:.4f})")
-    print(f"\nTüm çıktılar: {CIKTI_KLASORU}")
+    print(f"\nTüm çıktılar: {klasor}")
 
 
 if __name__ == "__main__":

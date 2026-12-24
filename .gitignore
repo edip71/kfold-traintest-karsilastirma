@@ -17,3 +17,6 @@ Thumbs.db
 desktop.ini
 .vscode/
 .idea/
+
+# Farkli ayarlarla yapilan denemeler (teslim ciktilari outputs/ icinde)
+outputs_deneme/

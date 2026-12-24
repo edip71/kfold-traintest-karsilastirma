@@ -1,7 +1,7 @@
 # Sonuç Raporu – K-Fold ve Train/Test Karşılaştırması
 
 > Bu dosya `kfold_karsilastirma.py` tarafından otomatik üretilmiştir.
-> Çalıştırma zamanı: 2026-12-13 22:08 · seed sayısı: 30 · k: 5 · test oranı: 0.2
+> Çalıştırma zamanı: 2026-12-24 20:29 · seed sayısı: 30 · k: 5 · test oranı: 0.2
 
 ## 1. Ana karşılaştırma (30 farklı random_state)
 
@@ -19,22 +19,22 @@
   sonucu **0.9386** (seed=4) ile **1.0000**
   (seed=29) arasında değişti. Fark: **6.14 puan**.
 - Tek bölmenin seed'ler arası standart sapması **0.0131**, 5-katlı CV'ninki
-  **0.0030**. Yani tek bölme yaklaşık **4.4 kat** daha fazla oynuyor.
+  **0.0030**. Tek bölmenin oynaması CV'ninkinin yaklaşık **4.4 katı**.
 - İki yöntemin ortalaması birbirine yakın (0.9740 vs 0.9785).
   Sorun ortalamada değil, **tek bir ölçümün şansa bağlı olmasında**: raporlanan tek sayı
   hangi seed'in seçildiğine bağlı.
 - CV daha kararlı çünkü her örnek tam 1 kez test ediliyor ve sonuç 5 ölçümün ortalaması.
-  Tek bölmede ise sadece 114 örnek test ediliyor; her test
+  Tek bölmede ise 569 örneğin sadece 114 tanesi test ediliyor; her test
   örneği accuracy'yi yaklaşık 0.88 puan etkiliyor.
 
 ## 3. k değerinin etkisi
 
 | k | egitim_orani | accuracy_ort | seedler_arasi_std | kat_ici_std_ort | calisma_suresi_sn |
 |---|---|---|---|---|---|
-| 2 | 0.5000 | 0.9754 | 0.0045 | 0.0041 | 0.0262 |
-| 3 | 0.6670 | 0.9765 | 0.0041 | 0.0076 | 0.0400 |
-| 5 | 0.8000 | 0.9785 | 0.0030 | 0.0114 | 0.0661 |
-| 10 | 0.9000 | 0.9788 | 0.0027 | 0.0170 | 0.1377 |
+| 2 | 0.5000 | 0.9754 | 0.0045 | 0.0058 | 0.0339 |
+| 3 | 0.6670 | 0.9765 | 0.0041 | 0.0093 | 0.0504 |
+| 5 | 0.8000 | 0.9785 | 0.0030 | 0.0128 | 0.0865 |
+| 10 | 0.9000 | 0.9788 | 0.0027 | 0.0179 | 0.1798 |
 
 ![k etkisi](03_k_etkisi.png)
 
@@ -43,12 +43,12 @@
 - `kat_ici_std_ort`: tek bir CV çalıştırmasında katlar arasındaki dalgalanma.
 - `calisma_suresi_sn`: bir CV çalıştırmasının ortalama süresi (k büyüdükçe artar).
 
-Gözlem: k=2 iken seed'ler arası std 0.0045,
-k=10 iken 0.0027. k büyüdükçe **nihai sonuç** daha kararlı
-oluyor, ama **tek tek katlar** daha çok dalgalanıyor (kat içi std 0.0041 →
-0.0170), çünkü her katın test kümesi küçülüyor. Bedeli de süre:
-k=10, k=2'ye göre yaklaşık
-5.3 kat yavaş. 5 ve 10 yaygın bir denge noktasıdır.
+k=2 değerinden k=10 değerine geçince:
+
+- Nihai sonucun oynaması (seed'ler arası std): 0.0045 → 0.0027
+- Tek tek katların dalgalanması (kat içi std): 0.0058 → 0.0179.
+  k büyüdükçe her katın test kümesi küçülür, bu yüzden tek bir kat daha oynaktır.
+- Süre yaklaşık 5.3 katına çıkıyor, çünkü model k kez eğitiliyor. k=5 ve k=10 yaygın tercihlerdir.
 
 ## 4. Bonus – Veri sızıntısı
 
@@ -62,12 +62,13 @@ k=10, k=2'ye göre yaklaşık
 ![Sızıntı](04_veri_sizintisi.png)
 
 - **Senaryo A (scaler):** yanlış 0.9789, doğru 0.9785, fark
-  +0.04 puan. StandardScaler sadece ortalama ve std öğrendiği için
-  bu veri setinde sızıntının etkisi küçük; ama yöntem yine de **yanlış**, çünkü test verisi eğitime
-  bilgi taşıyor.
+  +0.04 puan (seed'ler arası std: 0.30 puan). StandardScaler sadece
+  ortalama ve std öğrendiği için sızıntının etkisinin küçük olması beklenir; yöntem yine de **yanlış**,
+  çünkü test verisi eğitime bilgi taşıyor.
 - **Senaryo B (özellik seçimi, rastgele veri):** yanlış 0.7930, doğru 0.5430.
-  Veride öğrenilecek hiçbir şey yokken yanlış yöntem modeli başarılı gösteriyor; doğru yöntem gerçeği
-  (≈0.50, yazı-tura) gösteriyor. Sızıntı, veriden "öğrenen" adım ne kadar güçlüyse o kadar tehlikeli.
+  Veride öğrenilecek hiçbir şey yokken yanlış yöntem modeli başarılı gösteriyor; doğru yöntem
+  şans seviyesine (0.50) yakın kalıyor. Tam 0.50 çıkmaması normal: sadece 200 örnekte tesadüfi sapma
+  yaklaşık ±0.035'tir (√(0.5·0.5/200)). Sızıntı, etiketlere bakan adımlarda çok daha tehlikeli.
 - **Çözüm:** veriden bir şey öğrenen her ön işleme adımını (scaler, özellik seçimi, eksik değer
   doldurma…) `Pipeline` içine koymak. Böylece `cross_validate` her katta bu adımı yalnızca eğitim
   kısmına fit eder.
