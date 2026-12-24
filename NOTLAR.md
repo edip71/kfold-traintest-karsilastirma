@@ -33,9 +33,19 @@
   sayılar hücreye sığmayıp bölündüğü için tabloyu "satırlar metrik, sütunlar yöntem"
   şeklinde çevirdim.
 
+## 24.12.2026
+
+- **Teslim kuralları değişti:** LMS'deki ödev sayfasında teslimin, metin kutusuna konu
+  numarası/ad ve public GitHub linki yazılarak ve deponun ZIP dosyası (en fazla 5 MB)
+  yüklenerek yapılacağı yazıyor. ZIP'in içinde .py, outputs/ ve PDF zaten bulunduğu için
+  maildeki "ayrı ayrı yükleme" şartı da karşılanıyor.
+- **Rapor güncellendi:** GitHub deposu açıldığı için `rapor_olustur.py` içindeki
+  `GITHUB_ADRESI` değişkenine depo linkini yazdım ve PDF'i yeniden ürettim. Artık kapakta
+  GitHub adresi görünüyor.
+
 ## Sonraki günler için yapılacaklar
 
-- [ ] GitHub deposunu aç ve push et
+- [x] GitHub deposunu aç ve push et
 - [ ] Sunum için canlı değişiklik provası (`--k 10`, `--test-orani 0.3`, `max_iter` değişikliği)
 - [ ] Yedek ekran görüntüsü / 15 sn ekran kaydı
 - [ ] LMS'ye yükleme: .py + outputs + PDF (son: 27.12.2026 23:59)

@@ -25,7 +25,7 @@ from reportlab.platypus.tableofcontents import TableOfContents
 PROJE = Path(__file__).resolve().parent.parent
 CIKTI = PROJE / "outputs"
 PDF_YOLU = Path(__file__).resolve().parent / "Proje_Raporu_Edip_Pehlivanli.pdf"
-GITHUB_ADRESI = ""  # GitHub deposu açılınca buraya yazılıp rapor yeniden üretilecek
+GITHUB_ADRESI = "https://github.com/edip71/kfold-traintest-karsilastirma"
 
 # Türkçe karakterler için matplotlib ile birlikte gelen DejaVu yazı tipi (her sistemde var)
 FONT_KLASORU = Path(matplotlib.get_data_path()) / "fonts" / "ttf"
